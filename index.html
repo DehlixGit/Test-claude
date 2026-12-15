@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-title" content="Devis film">
   <meta name="theme-color" content="#0f3d5e">
   <title>Devis film solaire</title>
+  <meta name="claude:search" content="Calculateur de devis pour la pose de film solaire sur vitrage. On saisit la largeur et la hauteur de chaque vitre en centimètres, le prix du film au m² et la main-d'œuvre, et la page affiche la surface totale, le total HT, la TVA à 20 % et le TTC. Interface tactile bleu marine et orange, pensée pour iPad.">
   <style>
     :root {
       --bleu: #0f3d5e;
@@ -19,6 +20,7 @@
       --rouge: #c0392b;
       --rayon: 14px;
     }
+    :root { color-scheme: light; }
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; }
     body {
@@ -180,6 +182,9 @@
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
     .actions button { background: rgba(255,255,255,.12); color: #fff; font-weight: 600; }
     .actions button:active { background: rgba(255,255,255,.22); }
+    .actions button.attention { background: var(--rouge); }
+    .actions .large { grid-column: 1 / -1; }
+    .actions [hidden] { display: none; }
 
     @media (max-width: 700px) {
       .vitre { grid-template-columns: 40px 1fr 1fr 52px; }
@@ -257,8 +262,9 @@
       <div class="ligne"><span>TVA 20 %</span><span id="r-tva">0,00 €</span></div>
       <div class="ttc"><span>Total TTC</span><strong id="r-ttc">0,00 €</strong></div>
       <div class="actions">
-        <button type="button" id="imprimer">Imprimer / PDF</button>
+        <button type="button" id="copier">Copier le devis</button>
         <button type="button" id="reinit">Nouveau devis</button>
+        <button type="button" id="imprimer" class="large" hidden>Imprimer / PDF</button>
       </div>
     </aside>
   </main>
@@ -426,10 +432,60 @@
       el.querySelector('.largeur').focus();
     });
 
-    document.getElementById('imprimer').addEventListener('click', () => window.print());
+    // Impression : seulement quand la page est ouverte directement (pas dans un cadre)
+    const btnImprimer = document.getElementById('imprimer');
+    if (window.self === window.top) {
+      btnImprimer.hidden = false;
+      btnImprimer.addEventListener('click', () => window.print());
+    }
 
-    document.getElementById('reinit').addEventListener('click', () => {
-      if (!confirm('Effacer toutes les saisies et commencer un nouveau devis ?')) return;
+    // Copie du devis en texte (pour SMS, e-mail, notes…)
+    const btnCopier = document.getElementById('copier');
+    btnCopier.addEventListener('click', async () => {
+      const t = id => document.getElementById(id).textContent;
+      const lignes = [...liste.querySelectorAll('.vitre')].map((v, i) => {
+        const l = v.querySelector('.largeur').value || '0';
+        const h = v.querySelector('.hauteur').value || '0';
+        const q = v.querySelector('.qte').value || '1';
+        return `Vitre ${i + 1} : ${l} × ${h} cm × ${q} = ${v.querySelector('.surf-val').textContent}`;
+      });
+      const texte = [
+        'Devis film solaire — ' + new Date().toLocaleDateString('fr-FR'),
+        '', ...lignes, '',
+        'Surface totale : ' + t('r-surface'),
+        'Film : ' + t('r-film'),
+        "Main-d'œuvre : " + t('r-mo'),
+        'Total HT : ' + t('r-ht'),
+        'TVA 20 % : ' + t('r-tva'),
+        'Total TTC : ' + t('r-ttc'),
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(texte);
+        btnCopier.textContent = 'Copié ✓';
+      } catch (e) {
+        btnCopier.textContent = 'Copie impossible';
+      }
+      setTimeout(() => { btnCopier.textContent = 'Copier le devis'; }, 2000);
+    });
+
+    // Nouveau devis : second appui pour confirmer
+    const btnReinit = document.getElementById('reinit');
+    let attente = null;
+    btnReinit.addEventListener('click', () => {
+      if (!attente) {
+        btnReinit.textContent = 'Toucher pour confirmer';
+        btnReinit.classList.add('attention');
+        attente = setTimeout(() => {
+          attente = null;
+          btnReinit.textContent = 'Nouveau devis';
+          btnReinit.classList.remove('attention');
+        }, 3000);
+        return;
+      }
+      clearTimeout(attente);
+      attente = null;
+      btnReinit.textContent = 'Nouveau devis';
+      btnReinit.classList.remove('attention');
       liste.innerHTML = '';
       prixInput.value = '';
       moInput.value = '';
