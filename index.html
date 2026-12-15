@@ -2,29 +2,444 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Test-claude</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Devis film">
+  <meta name="theme-color" content="#0f3d5e">
+  <title>Devis film solaire</title>
   <style>
+    :root {
+      --bleu: #0f3d5e;
+      --bleu-clair: #e8f1f8;
+      --accent: #f2a516;
+      --texte: #1d2733;
+      --gris: #6b7785;
+      --bord: #d5dde5;
+      --fond: #f4f7fa;
+      --rouge: #c0392b;
+      --rayon: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
       margin: 0;
-      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--fond);
+      color: var(--texte);
+      font-size: 17px;
+      line-height: 1.4;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    header {
+      background: var(--bleu);
+      color: #fff;
+      padding: calc(18px + env(safe-area-inset-top)) 24px 18px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      background: #f5f5f5;
-      color: #222;
+      gap: 14px;
     }
+    header .logo {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, var(--accent) 0 40%, transparent 41%),
+                  conic-gradient(from 0deg, var(--accent) 0 8%, transparent 8% 12.5%, var(--accent) 12.5% 20.5%, transparent 20.5% 25%,
+                                 var(--accent) 25% 33%, transparent 33% 37.5%, var(--accent) 37.5% 45.5%, transparent 45.5% 50%,
+                                 var(--accent) 50% 58%, transparent 58% 62.5%, var(--accent) 62.5% 70.5%, transparent 70.5% 75%,
+                                 var(--accent) 75% 83%, transparent 83% 87.5%, var(--accent) 87.5% 95.5%, transparent 95.5% 100%);
+      flex-shrink: 0;
+    }
+    header h1 { margin: 0; font-size: 1.45rem; font-weight: 700; }
+    header p { margin: 2px 0 0; opacity: .8; font-size: .95rem; }
+
     main {
-      text-align: center;
-      padding: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 900px) {
+      main { grid-template-columns: 1fr 340px; align-items: start; }
+      .resume { position: sticky; top: 20px; }
+    }
+
+    .carte {
+      background: #fff;
+      border-radius: var(--rayon);
+      box-shadow: 0 1px 3px rgba(15, 61, 94, .08), 0 4px 14px rgba(15, 61, 94, .05);
+      padding: 20px;
+    }
+    .carte h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+      color: var(--bleu);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .carte h2 .compteur { font-size: .9rem; color: var(--gris); font-weight: 500; }
+
+    label { display: block; font-size: .85rem; color: var(--gris); margin-bottom: 6px; font-weight: 500; }
+    input[type="text"] {
+      width: 100%;
+      min-height: 52px;
+      font-size: 1.15rem;
+      padding: 10px 14px;
+      border: 1.5px solid var(--bord);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--texte);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--bleu); box-shadow: 0 0 0 3px rgba(15, 61, 94, .15); }
+    input.invalide { border-color: var(--rouge); background: #fdf3f2; }
+    .unite-wrap { position: relative; }
+    .unite-wrap input { padding-right: 58px; }
+    .unite {
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--gris); font-size: .95rem; pointer-events: none;
+    }
+
+    /* Liste des vitres */
+    .vitre {
+      display: grid;
+      grid-template-columns: 40px 1fr 1fr 90px 100px 52px;
+      gap: 10px;
+      align-items: end;
+      padding: 12px 0;
+      border-bottom: 1px solid #edf1f5;
+    }
+    .vitre:last-of-type { border-bottom: none; }
+    .vitre .num {
+      height: 52px; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: var(--bleu); background: var(--bleu-clair); border-radius: 10px;
+    }
+    .vitre .surf {
+      height: 52px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end;
+      font-variant-numeric: tabular-nums; font-weight: 600;
+    }
+    .vitre .surf small { font-weight: 400; color: var(--gris); font-size: .75rem; }
+    .vitre label { white-space: nowrap; }
+
+    button {
+      font: inherit;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      min-height: 52px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .btn-suppr {
+      width: 52px; height: 52px;
+      background: #fbeceb; color: var(--rouge);
+      font-size: 1.5rem; line-height: 1;
+    }
+    .btn-suppr:active { background: #f5d4d1; }
+    .btn-suppr:disabled { opacity: .35; }
+    .btn-ajout {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--bleu-clair);
+      color: var(--bleu);
+      font-weight: 600;
+      font-size: 1.05rem;
+      border: 1.5px dashed #9bbbd4;
+    }
+    .btn-ajout:active { background: #d6e6f2; }
+
+    /* Tarifs */
+    .tarifs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .segment {
+      display: flex; background: var(--fond); border-radius: 10px; padding: 4px; margin-top: 10px;
+    }
+    .segment button {
+      flex: 1; min-height: 42px; background: transparent; color: var(--gris); font-size: .9rem; font-weight: 500;
+    }
+    .segment button.actif { background: #fff; color: var(--bleu); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+
+    /* Résumé */
+    .resume { background: var(--bleu); color: #fff; }
+    .resume h2 { color: #fff; }
+    .ligne {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.15);
+      font-variant-numeric: tabular-nums;
+    }
+    .ligne span:first-child { opacity: .85; }
+    .ligne.detail { font-size: .92rem; padding: 6px 0; }
+    .ligne.detail span:first-child { opacity: .7; padding-left: 12px; }
+    .ligne.fort { font-weight: 700; }
+    .ttc {
+      margin-top: 16px; padding: 16px; border-radius: 12px;
+      background: var(--accent); color: #2a1d00;
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-variant-numeric: tabular-nums;
+    }
+    .ttc span:first-child { font-weight: 600; }
+    .ttc strong { font-size: 1.8rem; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .actions button { background: rgba(255,255,255,.12); color: #fff; font-weight: 600; }
+    .actions button:active { background: rgba(255,255,255,.22); }
+
+    @media (max-width: 700px) {
+      .vitre { grid-template-columns: 40px 1fr 1fr 52px; }
+      .vitre .champ-qte { grid-column: 2; }
+      .vitre .surf { grid-column: 3; }
+      .tarifs { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; font-size: 12pt; }
+      header { background: none; color: #000; padding: 0 0 12px; border-bottom: 2px solid #000; }
+      header .logo { display: none; }
+      main { display: block; padding: 0; }
+      .carte { box-shadow: none; padding: 12px 0; }
+      .resume { background: none; color: #000; }
+      .resume h2 { color: #000; }
+      .ligne { border-color: #ccc; }
+      .ttc { background: #eee; color: #000; }
+      .btn-suppr, .btn-ajout, .actions, .segment { display: none; }
+      input[type="text"] { border: none; padding: 0; min-height: auto; font-size: 12pt; }
+      .unite-wrap input { padding-right: 0; }
+      .unite { position: static; transform: none; }
+      .unite-wrap { display: flex; gap: 4px; align-items: baseline; }
     }
   </style>
 </head>
 <body>
+  <header>
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <h1>Devis film solaire</h1>
+      <p id="date-devis"></p>
+    </div>
+  </header>
+
   <main>
-    <h1>Bienvenue</h1>
-    <p>Ceci est la page d'accueil du projet Test-claude.</p>
+    <div>
+      <section class="carte">
+        <h2>Vitres <span class="compteur" id="compteur"></span></h2>
+        <div id="liste-vitres"></div>
+        <button type="button" class="btn-ajout" id="ajouter">+ Ajouter une vitre</button>
+      </section>
+
+      <section class="carte" style="margin-top:20px">
+        <h2>Tarifs</h2>
+        <div class="tarifs">
+          <div>
+            <label for="prix-m2">Prix du film au m² (HT)</label>
+            <div class="unite-wrap">
+              <input type="text" inputmode="decimal" id="prix-m2" placeholder="0" autocomplete="off">
+              <span class="unite">€ / m²</span>
+            </div>
+          </div>
+          <div>
+            <label for="mo">Main-d'œuvre (HT)</label>
+            <div class="unite-wrap">
+              <input type="text" inputmode="decimal" id="mo" placeholder="0" autocomplete="off">
+              <span class="unite" id="unite-mo">€</span>
+            </div>
+            <div class="segment" role="group" aria-label="Mode de calcul de la main-d'œuvre">
+              <button type="button" data-mode="forfait" class="actif">Forfait</button>
+              <button type="button" data-mode="m2">Au m²</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="carte resume" aria-live="polite">
+      <h2>Récapitulatif</h2>
+      <div class="ligne"><span>Surface totale</span><span id="r-surface">0,00 m²</span></div>
+      <div class="ligne detail"><span>Film</span><span id="r-film">0,00 €</span></div>
+      <div class="ligne detail"><span>Main-d'œuvre</span><span id="r-mo">0,00 €</span></div>
+      <div class="ligne fort"><span>Total HT</span><span id="r-ht">0,00 €</span></div>
+      <div class="ligne"><span>TVA 20 %</span><span id="r-tva">0,00 €</span></div>
+      <div class="ttc"><span>Total TTC</span><strong id="r-ttc">0,00 €</strong></div>
+      <div class="actions">
+        <button type="button" id="imprimer">Imprimer / PDF</button>
+        <button type="button" id="reinit">Nouveau devis</button>
+      </div>
+    </aside>
   </main>
+
+  <template id="tpl-vitre">
+    <div class="vitre">
+      <div class="num"></div>
+      <div>
+        <label>Largeur</label>
+        <div class="unite-wrap">
+          <input type="text" inputmode="decimal" class="largeur" placeholder="0" autocomplete="off">
+          <span class="unite">cm</span>
+        </div>
+      </div>
+      <div>
+        <label>Hauteur</label>
+        <div class="unite-wrap">
+          <input type="text" inputmode="decimal" class="hauteur" placeholder="0" autocomplete="off">
+          <span class="unite">cm</span>
+        </div>
+      </div>
+      <div class="champ-qte">
+        <label>Quantité</label>
+        <input type="text" inputmode="numeric" class="qte" value="1" autocomplete="off">
+      </div>
+      <div class="surf"><span class="surf-val">0,00 m²</span><small>surface</small></div>
+      <button type="button" class="btn-suppr" aria-label="Supprimer cette vitre">×</button>
+    </div>
+  </template>
+
+  <script>
+    const TVA = 0.20;
+    const CLE = 'devis-film-solaire';
+
+    const liste = document.getElementById('liste-vitres');
+    const tpl = document.getElementById('tpl-vitre');
+    const prixInput = document.getElementById('prix-m2');
+    const moInput = document.getElementById('mo');
+    const segBtns = document.querySelectorAll('.segment button');
+    let modeMO = 'forfait';
+
+    const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+    const nombre = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    document.getElementById('date-devis').textContent =
+      'Devis du ' + new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    // Accepte la virgule ou le point comme séparateur décimal
+    function lire(input) {
+      const brut = input.value.trim().replace(/\s/g, '').replace(',', '.');
+      if (brut === '') { input.classList.remove('invalide'); return 0; }
+      const n = Number(brut);
+      const ok = Number.isFinite(n) && n >= 0;
+      input.classList.toggle('invalide', !ok);
+      return ok ? n : 0;
+    }
+
+    const arrondi = n => Math.round(n * 100) / 100;
+
+    function ajouterVitre(data = {}) {
+      const el = tpl.content.firstElementChild.cloneNode(true);
+      el.querySelector('.largeur').value = data.l ?? '';
+      el.querySelector('.hauteur').value = data.h ?? '';
+      el.querySelector('.qte').value = data.q ?? '1';
+      el.querySelector('.btn-suppr').addEventListener('click', () => {
+        el.remove();
+        calculer();
+      });
+      liste.appendChild(el);
+      return el;
+    }
+
+    function calculer() {
+      const vitres = [...liste.querySelectorAll('.vitre')];
+      let surface = 0;
+
+      vitres.forEach((v, i) => {
+        v.querySelector('.num').textContent = i + 1;
+        v.querySelector('.btn-suppr').disabled = vitres.length === 1;
+        const l = lire(v.querySelector('.largeur'));
+        const h = lire(v.querySelector('.hauteur'));
+        const q = lire(v.querySelector('.qte'));
+        const s = (l * h / 10000) * q;
+        v.querySelector('.surf-val').textContent = nombre.format(s) + ' m²';
+        surface += s;
+      });
+
+      const prix = lire(prixInput);
+      const mo = lire(moInput);
+
+      const totalFilm = arrondi(surface * prix);
+      const totalMO = arrondi(modeMO === 'm2' ? surface * mo : mo);
+      const ht = arrondi(totalFilm + totalMO);
+      const tva = arrondi(ht * TVA);
+      const ttc = arrondi(ht + tva);
+
+      document.getElementById('compteur').textContent =
+        vitres.length + (vitres.length > 1 ? ' vitres' : ' vitre');
+      document.getElementById('r-surface').textContent = nombre.format(surface) + ' m²';
+      document.getElementById('r-film').textContent = euros.format(totalFilm);
+      document.getElementById('r-mo').textContent = euros.format(totalMO);
+      document.getElementById('r-ht').textContent = euros.format(ht);
+      document.getElementById('r-tva').textContent = euros.format(tva);
+      document.getElementById('r-ttc').textContent = euros.format(ttc);
+
+      sauvegarder();
+    }
+
+    function choisirMode(mode) {
+      modeMO = mode;
+      segBtns.forEach(b => b.classList.toggle('actif', b.dataset.mode === mode));
+      document.getElementById('unite-mo').textContent = mode === 'm2' ? '€ / m²' : '€';
+    }
+
+    function sauvegarder() {
+      try {
+        const vitres = [...liste.querySelectorAll('.vitre')].map(v => ({
+          l: v.querySelector('.largeur').value,
+          h: v.querySelector('.hauteur').value,
+          q: v.querySelector('.qte').value,
+        }));
+        localStorage.setItem(CLE, JSON.stringify({
+          vitres, prix: prixInput.value, mo: moInput.value, mode: modeMO,
+        }));
+      } catch (e) { /* stockage indisponible : on ignore */ }
+    }
+
+    function charger() {
+      try {
+        const d = JSON.parse(localStorage.getItem(CLE));
+        if (d && Array.isArray(d.vitres) && d.vitres.length) {
+          d.vitres.forEach(ajouterVitre);
+          prixInput.value = d.prix ?? '';
+          moInput.value = d.mo ?? '';
+          choisirMode(d.mode === 'm2' ? 'm2' : 'forfait');
+          return true;
+        }
+      } catch (e) { /* données absentes ou corrompues */ }
+      return false;
+    }
+
+    // Recalcul à chaque saisie
+    document.addEventListener('input', e => {
+      if (e.target.matches('input')) calculer();
+    });
+
+    // Touche Entrée : passe au champ suivant (pratique au clavier iPad)
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || !e.target.matches('input')) return;
+      e.preventDefault();
+      const champs = [...document.querySelectorAll('input[type="text"]')];
+      const i = champs.indexOf(e.target);
+      if (i > -1 && i < champs.length - 1) champs[i + 1].focus();
+      else e.target.blur();
+    });
+
+    segBtns.forEach(b => b.addEventListener('click', () => {
+      choisirMode(b.dataset.mode);
+      calculer();
+    }));
+
+    document.getElementById('ajouter').addEventListener('click', () => {
+      const el = ajouterVitre();
+      calculer();
+      el.querySelector('.largeur').focus();
+    });
+
+    document.getElementById('imprimer').addEventListener('click', () => window.print());
+
+    document.getElementById('reinit').addEventListener('click', () => {
+      if (!confirm('Effacer toutes les saisies et commencer un nouveau devis ?')) return;
+      liste.innerHTML = '';
+      prixInput.value = '';
+      moInput.value = '';
+      choisirMode('forfait');
+      ajouterVitre();
+      calculer();
+    });
+
+    if (!charger()) ajouterVitre();
+    calculer();
+  </script>
 </body>
 </html>
